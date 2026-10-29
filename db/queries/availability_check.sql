@@ -1,0 +1,1 @@
+-- Placeholder: check vehicle availability for a requested rental period.

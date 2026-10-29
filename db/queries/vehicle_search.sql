@@ -1,0 +1,1 @@
+-- Placeholder: query vehicles matching rental search criteria.

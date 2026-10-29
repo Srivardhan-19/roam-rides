@@ -1,0 +1,1 @@
+-- Placeholder: summarize payments for bookings or customers.
