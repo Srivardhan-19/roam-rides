@@ -17,10 +17,7 @@ export default function App() {
   const [available, setAvailable] = useState(null);
   const [start, setStart] = useState(dateValue(1));
   const [end, setEnd] = useState(dateValue(2));
-  const [session, setSession] = useState(() => {
-    clearSession();
-    return null;
-  });
+  const [session, setSession] = useState(null);
   const [bookingHistory, setBookingHistory] = useState(null);
   const [selectedVehicle, setSelectedVehicle] = useState(null);
   const [message, setMessage] = useState('');
@@ -28,6 +25,10 @@ export default function App() {
   const [error, setError] = useState('');
   const [historyError, setHistoryError] = useState('');
   const [cancellingId, setCancellingId] = useState(null);
+
+  useEffect(() => {
+    clearSession();
+  }, []);
 
   useEffect(() => {
     apiRequest('/api/vehicles')
