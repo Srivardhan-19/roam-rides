@@ -1,4 +1,4 @@
-import { addVehicleImage, createVehicle, findVehicle, getVehicleImage, listCategories, listVehicles, updateVehicle } from '../repositories/vehicles_repository.js';
+import { addVehicleImage, createVehicle, deleteVehicleIfUnused, findVehicle, getVehicleImage, listCategories, listVehicles, updateVehicle } from '../repositories/vehicles_repository.js';
 
 export { listCategories, listVehicles, getVehicleImage };
 
@@ -19,6 +19,10 @@ export async function editVehicle(vehicleId, fields) {
     if (error.code === 'ER_NO_REFERENCED_ROW_2') { error.status = 400; error.message = 'Choose an existing vehicle category.'; }
     throw error;
   }
+}
+
+export async function removeVehicle(vehicleId) {
+  return deleteVehicleIfUnused(vehicleId);
 }
 
 export async function uploadVehicleImage(vehicleId, image) {

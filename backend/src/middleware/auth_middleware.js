@@ -18,7 +18,10 @@ export async function authenticate(req, res, next) {
 export function requireRole(...roles) {
   return (req, res, next) => {
     if (!req.auth) return res.status(401).json({ error: 'Sign in is required.' });
-    if (!roles.includes(req.auth.role)) return res.status(403).json({ error: 'You do not have permission for this action.' });
+    const isAdminUsingStaffPermission = req.auth.role === 'ADMIN' && roles.includes('STAFF');
+    if (!roles.includes(req.auth.role) && !isAdminUsingStaffPermission) {
+      return res.status(403).json({ error: 'You do not have permission for this action.' });
+    }
     next();
   };
 }

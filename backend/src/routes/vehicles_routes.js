@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { pool } from '../config/database.js';
-import { getCategories, getImage, getVehicles, patchVehicle, postVehicle, postVehicleImage } from '../controllers/vehicles_controller.js';
+import { deleteVehicle, getCategories, getImage, getVehicles, patchVehicle, postVehicle, postVehicleImage } from '../controllers/vehicles_controller.js';
 import { authenticate, requireRole } from '../middleware/auth_middleware.js';
 
 const router = Router();
@@ -14,7 +14,7 @@ router.get('/available', async (req, res, next) => {
     return res.status(400).json({ error: 'Provide valid start and end datetimes; end must be after start.' });
   }
   try {
-    const sql = `SELECT v.vehicle_id, vc.category_name, v.make, v.model, v.daily_rate,
+    const sql = `SELECT v.vehicle_id, vc.category_name, v.make, v.model, v.daily_rate, v.operational_status,
         (SELECT vi.image_id FROM VEHICLE_IMAGE vi WHERE vi.vehicle_id = v.vehicle_id ORDER BY vi.display_order LIMIT 1) AS primary_image_id
       FROM VEHICLE v
       JOIN VEHICLE_CATEGORY vc ON vc.category_id = v.category_id
@@ -38,5 +38,6 @@ router.get('/:vehicleId/images/:imageId', getImage);
 router.post('/', authenticate, requireRole('STAFF'), postVehicle);
 router.patch('/:vehicleId', authenticate, requireRole('STAFF'), patchVehicle);
 router.post('/:vehicleId/images', authenticate, requireRole('STAFF'), postVehicleImage);
+router.delete('/:vehicleId', authenticate, requireRole('ADMIN'), deleteVehicle);
 
 export default router;

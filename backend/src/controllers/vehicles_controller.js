@@ -1,4 +1,4 @@
-import { addVehicle, editVehicle, getVehicleImage, listCategories, listVehicles, uploadVehicleImage } from '../services/vehicles_service.js';
+import { addVehicle, editVehicle, getVehicleImage, listCategories, listVehicles, removeVehicle, uploadVehicleImage } from '../services/vehicles_service.js';
 import { validateImage, validateVehicle } from '../validators/vehicle_validator.js';
 
 export async function getCategories(_req, res, next) {
@@ -27,6 +27,19 @@ export async function patchVehicle(req, res, next) {
     const updated = await editVehicle(vehicleId, fields);
     if (!updated) return res.status(404).json({ error: 'Vehicle not found.' });
     res.json({ vehicle_id: vehicleId, message: 'Vehicle listing updated.' });
+  } catch (error) { next(error); }
+}
+
+export async function deleteVehicle(req, res, next) {
+  const vehicleId = Number(req.params.vehicleId);
+  if (!Number.isInteger(vehicleId) || vehicleId < 1) return res.status(400).json({ error: 'Provide a valid vehicle ID.' });
+  try {
+    const outcome = await removeVehicle(vehicleId);
+    if (outcome === 'NOT_FOUND') return res.status(404).json({ error: 'Vehicle not found.' });
+    if (outcome === 'HAS_HISTORY') {
+      return res.status(409).json({ error: 'This vehicle has booking or maintenance history. Retire it instead to preserve records.' });
+    }
+    res.json({ vehicle_id: vehicleId, message: 'Vehicle and its images were deleted.' });
   } catch (error) { next(error); }
 }
 

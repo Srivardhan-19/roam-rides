@@ -49,6 +49,39 @@ export async function findVehicle(vehicleId) {
   return rows[0] || null;
 }
 
+export async function deleteVehicleIfUnused(vehicleId) {
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const [vehicles] = await connection.execute(
+      'SELECT vehicle_id FROM VEHICLE WHERE vehicle_id = ? FOR UPDATE', [vehicleId]
+    );
+    if (!vehicles.length) {
+      await connection.rollback();
+      return 'NOT_FOUND';
+    }
+
+    const [bookings] = await connection.execute(
+      'SELECT booking_id FROM BOOKING WHERE vehicle_id = ? LIMIT 1 FOR UPDATE', [vehicleId]
+    );
+    const [maintenance] = await connection.execute(
+      'SELECT maintenance_id FROM MAINTENANCE_RECORD WHERE vehicle_id = ? LIMIT 1 FOR UPDATE', [vehicleId]
+    );
+    if (bookings.length || maintenance.length) {
+      await connection.rollback();
+      return 'HAS_HISTORY';
+    }
+
+    await connection.execute('DELETE FROM VEHICLE_IMAGE WHERE vehicle_id = ?', [vehicleId]);
+    await connection.execute('DELETE FROM VEHICLE WHERE vehicle_id = ?', [vehicleId]);
+    await connection.commit();
+    return 'DELETED';
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally { connection.release(); }
+}
+
 export async function addVehicleImage(vehicleId, image) {
   const connection = await pool.getConnection();
   try {

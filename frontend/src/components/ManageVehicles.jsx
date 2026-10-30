@@ -16,7 +16,7 @@ async function encodeImage(file) {
   return btoa(binary);
 }
 
-export default function ManageVehicles() {
+export default function ManageVehicles({ isAdmin = false }) {
   const [vehicles, setVehicles] = useState([]);
   const [categories, setCategories] = useState([]);
   const [form, setForm] = useState(emptyVehicle);
@@ -26,6 +26,7 @@ export default function ManageVehicles() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [deletingId, setDeletingId] = useState(null);
 
   async function loadData() {
     setLoading(true); setError('');
@@ -88,6 +89,21 @@ export default function ManageVehicles() {
     finally { setBusy(false); }
   }
 
+  async function deleteListing(vehicle) {
+    const confirmed = window.confirm(
+      `Delete ${vehicle.make} ${vehicle.model} and its images? Vehicles with booking or maintenance history must be retired instead.`
+    );
+    if (!confirmed) return;
+    setDeletingId(vehicle.vehicle_id); setError(''); setNotice('');
+    try {
+      const result = await apiRequest(`/api/vehicles/${vehicle.vehicle_id}`, { method: 'DELETE' });
+      setNotice(result.message);
+      if (editingId === vehicle.vehicle_id) resetForm();
+      await loadData();
+    } catch (err) { setError(err.message); }
+    finally { setDeletingId(null); }
+  }
+
   return <section className="staff-section vehicle-management" id="vehicle-management">
     <div className="section-head"><div><p className="eyebrow">STAFF AREA · AUTHENTICATED</p><h2>Manage the fleet</h2></div><button className="button button-light refresh-button" onClick={loadData} disabled={loading}>Refresh</button></div>
     <p className="staff-note">Vehicle details and uploaded images are saved to MySQL. Images are stored in VEHICLE_IMAGE.</p>
@@ -108,6 +124,6 @@ export default function ManageVehicles() {
       <label className="vehicle-image-input">Vehicle image (JPEG, PNG, WebP; max 4 MB)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => setImageFile(event.target.files?.[0] || null)} /></label>
       <div className="vehicle-admin-actions"><button className="button button-dark" type="submit" disabled={busy}>{busy ? 'Saving…' : editingId ? 'Save changes' : 'Add vehicle'}</button>{editingId && <button className="button button-light" type="button" onClick={resetForm}>Cancel edit</button>}</div>
     </form>
-    <div className="vehicle-admin-list"><h3>Current listings</h3>{loading ? <p className="empty-state">Loading vehicles…</p> : vehicles.map(vehicle => <article className="vehicle-admin-row" key={vehicle.vehicle_id}><div><span className="history-id">#{vehicle.vehicle_id}</span><strong>{vehicle.make} {vehicle.model}</strong><small>{vehicle.registration_number} · {vehicle.category_name} · ₹{Number(vehicle.daily_rate).toLocaleString('en-IN')}/day</small></div><span className={`status status-${vehicle.operational_status.toLowerCase()}`}>{vehicle.operational_status}</span><button className="button button-light" type="button" onClick={() => startEditing(vehicle)}>Edit</button></article>)}</div>
+    <div className="vehicle-admin-list"><h3>Current listings</h3>{loading ? <p className="empty-state">Loading vehicles…</p> : vehicles.map(vehicle => <article className={`vehicle-admin-row ${isAdmin ? 'vehicle-admin-row-admin' : ''}`} key={vehicle.vehicle_id}><div><span className="history-id">#{vehicle.vehicle_id}</span><strong>{vehicle.make} {vehicle.model}</strong><small>{vehicle.registration_number} · {vehicle.category_name} · ₹{Number(vehicle.daily_rate).toLocaleString('en-IN')}/day</small></div><span className={`status status-${vehicle.operational_status.toLowerCase()}`}>{vehicle.operational_status}</span><button className="button button-light" type="button" onClick={() => startEditing(vehicle)}>Edit</button>{isAdmin && <button className="button button-delete" type="button" disabled={deletingId === vehicle.vehicle_id} onClick={() => deleteListing(vehicle)}>{deletingId === vehicle.vehicle_id ? 'Deleting…' : 'Delete'}</button>}</article>)}</div>
   </section>;
 }

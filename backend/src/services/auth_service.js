@@ -46,7 +46,7 @@ export function verifyToken(token) {
   if (received.length !== expected.length || !timingSafeEqual(received, expected)) return null;
   try {
     const claims = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    if (!Number.isInteger(claims.userId) || !['CUSTOMER', 'STAFF'].includes(claims.role) || claims.exp <= Date.now() / 1000) return null;
+    if (!Number.isInteger(claims.userId) || !['CUSTOMER', 'STAFF', 'ADMIN'].includes(claims.role) || claims.exp <= Date.now() / 1000) return null;
     return claims;
   } catch { return null; }
 }

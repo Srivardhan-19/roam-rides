@@ -38,6 +38,7 @@ export default function App() {
   }, []);
 
   const account = session?.account;
+  const isStaff = account && ['STAFF', 'ADMIN'].includes(account.role);
   const shownVehicles = useMemo(() => available ?? vehicles, [available, vehicles]);
 
   async function searchAvailability(event) {
@@ -112,7 +113,7 @@ export default function App() {
       <nav className="nav-actions">
         <a className="nav-link" href="#vehicles">Explore vehicles <span>↘</span></a>
         {account?.role === 'CUSTOMER' && <a className="nav-link" href="#my-bookings">My bookings <span>↘</span></a>}
-        {account?.role === 'STAFF' && <a className="nav-link" href="#staff-dashboard">Staff dashboard <span>↘</span></a>}
+        {isStaff && <a className="nav-link" href="#staff-dashboard">Staff dashboard <span>↘</span></a>}
         {account ? <button className="nav-link nav-button" onClick={signOut}>Sign out · {account.username}</button> : <a className="nav-link" href="#account-access">Sign in / Sign up <span>↘</span></a>}
       </nav>
     </header>
@@ -126,7 +127,7 @@ export default function App() {
     {message && <p className="notice success">{message}</p>}{error && <p className="notice error">{error}</p>}
 
     <section className="vehicles-section" id="vehicles"><div className="section-head"><div><p className="eyebrow">THE FLEET</p><h2>{available ? 'Ready for your dates.' : 'Pick your kind of road.'}</h2></div><span className="vehicle-count">{shownVehicles.length.toString().padStart(2,'0')} VEHICLES</span></div>
-      {loading ? <p className="empty-state">Loading the fleet…</p> : <div className="vehicle-grid">{shownVehicles.map((v,i)=><article className="vehicle-card" key={v.vehicle_id}><div className={`vehicle-visual visual-${i%4}`}>{v.primary_image_id && <img className="vehicle-photo" src={`${API_BASE_URL}/api/vehicles/${v.vehicle_id}/images/${v.primary_image_id}`} alt={`${v.make} ${v.model}`} onError={event => event.currentTarget.remove()} />}<span className="vehicle-category">{v.category_name}</span><span className="vehicle-number">0{v.vehicle_id}</span><div className="vehicle-shape"><span>{v.make}</span><b>{v.model}</b></div><span className="visual-wheel wheel-a"/><span className="visual-wheel wheel-b"/></div><div className="vehicle-info"><div><h3>{v.make} {v.model}</h3><p>{v.manufacturing_year} · {v.transmission_type || '—'} · {v.fuel_type}</p></div><div className="price"><strong>₹{Number(v.daily_rate).toLocaleString('en-IN')}</strong><small>/ day</small></div></div><button className="button button-light" onClick={()=>requestVehicle(v)}>Request this ride <span>↗</span></button></article>)}</div>}
+      {loading ? <p className="empty-state">Loading the fleet…</p> : <div className="vehicle-grid">{shownVehicles.map((v,i)=><article className="vehicle-card" key={v.vehicle_id}><div className={`vehicle-visual visual-${i%4}`}>{v.primary_image_id && <img className="vehicle-photo" src={`${API_BASE_URL}/api/vehicles/${v.vehicle_id}/images/${v.primary_image_id}`} alt={`${v.make} ${v.model}`} onError={event => event.currentTarget.remove()} />}<span className="vehicle-category">{v.category_name}</span><span className="vehicle-number">0{v.vehicle_id}</span><span className={`vehicle-status-label status-${v.operational_status.toLowerCase()}`}>{v.operational_status}</span><div className="vehicle-shape"><span>{v.make}</span><b>{v.model}</b></div><span className="visual-wheel wheel-a"/><span className="visual-wheel wheel-b"/></div><div className="vehicle-info"><div><h3>{v.make} {v.model}</h3><p>{v.manufacturing_year} · {v.transmission_type || '—'} · {v.fuel_type}</p></div><div className="price"><strong>₹{Number(v.daily_rate).toLocaleString('en-IN')}</strong><small>/ day</small></div></div><button className="button button-light" disabled={v.operational_status !== 'ACTIVE'} onClick={()=>requestVehicle(v)}>{v.operational_status === 'ACTIVE' ? <>Request this ride <span>↗</span></> : 'Currently unavailable'}</button></article>)}</div>}
       {!loading && shownVehicles.length===0 && <p className="empty-state">No vehicles match those dates. Try another time.</p>}
     </section>
 
@@ -137,7 +138,7 @@ export default function App() {
     </section>}
 
     {!account && <AuthPage onAuthenticated={onAuthenticated} />}
-    {account?.role === 'STAFF' && <section id="staff-dashboard" className="staff-dashboard"><div className="section-head"><div><p className="eyebrow">STAFF AREA · AUTHENTICATED</p><h2>Fleet operations</h2></div><span className="vehicle-count">SIGNED IN AS {account.username.toUpperCase()}</span></div><ManageVehicles /><ManageBookings /><ManageRentals /><ManagePayments /></section>}
+    {isStaff && <section id="staff-dashboard" className="staff-dashboard"><div className="section-head"><div><p className="eyebrow">{account.role === 'ADMIN' ? 'ADMIN AREA · AUTHENTICATED' : 'STAFF AREA · AUTHENTICATED'}</p><h2>Fleet operations</h2></div><span className="vehicle-count">SIGNED IN AS {account.username.toUpperCase()}</span></div><ManageVehicles isAdmin={account.role === 'ADMIN'} /><ManageBookings /><ManageRentals /><ManagePayments /></section>}
 
     <footer><a className="brand" href="#top"><span className="brand-mark">R</span> roam<span className="brand-dot">.</span></a><span>MADE FOR THE LONG WAY ROUND.</span><span>VEHICLE RENTALS · 2026</span></footer>
     {selectedVehicle && <div className="modal-backdrop" onClick={()=>setSelectedVehicle(null)}><section className="booking-modal" onClick={e=>e.stopPropagation()}><button className="close-button" onClick={()=>setSelectedVehicle(null)} aria-label="Close">×</button><p className="eyebrow">BOOKING REQUEST</p><h2>{selectedVehicle.make} {selectedVehicle.model}</h2><p className="modal-sub">₹{Number(selectedVehicle.daily_rate).toLocaleString('en-IN')} per day · request will be saved as pending</p><p className="signed-in-note">Requesting as {account?.username}</p><form onSubmit={submitBooking}><label>Pick-up<input type="datetime-local" value={start} onChange={e=>setStart(e.target.value)} required/></label><label>Return<input type="datetime-local" value={end} onChange={e=>setEnd(e.target.value)} required/></label><button className="button button-dark" type="submit">Send request <span>↗</span></button></form></section></div>}
