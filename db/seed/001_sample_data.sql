@@ -1,11 +1,22 @@
 -- Sample data: run after schema/001_create_tables.sql.
--- All records are fictional; BLOB values are placeholder bytes, not viewable photos.
+-- All records are fictional; sample accounts all use password: RoamDemo123!
+-- The password_hash values are scrypt hashes; production passwords must be newly salted.
 -- SAMPLE DATA: parent rows first, then rows that reference them.
-INSERT INTO CUSTOMER (customer_id, full_name, email, phone, account_status) VALUES
-(1,'Aarav Mehta','aarav@example.test','+91-9000000001','ACTIVE'),
-(2,'Diya Nair','diya@example.test','+91-9000000002','ACTIVE'),
-(3,'Kabir Rao','kabir@example.test','+91-9000000003','ACTIVE'),
-(4,'Mira Shah','mira@example.test','+91-9000000004','ACTIVE');
+INSERT INTO USER_ACCOUNT (user_id, username, email, password_hash, role, account_status) VALUES
+(1,'aarav','aarav@example.test','scrypt$roam-demo-salt$42e0578528bc594dda1cd87e2a001a9f17e0a0263778564ae0689bf4cde660186a7f0a085435f339f6da9abe0beb7c7641ab3fc81ddc9726334c6f4be5a4650f','CUSTOMER','ACTIVE'),
+(2,'diya','diya@example.test','scrypt$roam-demo-salt$42e0578528bc594dda1cd87e2a001a9f17e0a0263778564ae0689bf4cde660186a7f0a085435f339f6da9abe0beb7c7641ab3fc81ddc9726334c6f4be5a4650f','CUSTOMER','ACTIVE'),
+(3,'kabir','kabir@example.test','scrypt$roam-demo-salt$42e0578528bc594dda1cd87e2a001a9f17e0a0263778564ae0689bf4cde660186a7f0a085435f339f6da9abe0beb7c7641ab3fc81ddc9726334c6f4be5a4650f','CUSTOMER','ACTIVE'),
+(4,'mira','mira@example.test','scrypt$roam-demo-salt$42e0578528bc594dda1cd87e2a001a9f17e0a0263778564ae0689bf4cde660186a7f0a085435f339f6da9abe0beb7c7641ab3fc81ddc9726334c6f4be5a4650f','CUSTOMER','ACTIVE'),
+(5,'fleetadmin','staff@example.test','scrypt$roam-demo-salt$42e0578528bc594dda1cd87e2a001a9f17e0a0263778564ae0689bf4cde660186a7f0a085435f339f6da9abe0beb7c7641ab3fc81ddc9726334c6f4be5a4650f','STAFF','ACTIVE');
+
+INSERT INTO CUSTOMER (customer_id, full_name, phone, address) VALUES
+(1,'Aarav Mehta','+91-9000000001','Bengaluru'),
+(2,'Diya Nair','+91-9000000002','Bengaluru'),
+(3,'Kabir Rao','+91-9000000003','Mysuru'),
+(4,'Mira Shah','+91-9000000004','Bengaluru');
+
+INSERT INTO STAFF (staff_id, full_name, staff_title) VALUES
+(5,'Roam Fleet Admin','Fleet Manager');
 
 INSERT INTO VEHICLE_CATEGORY (category_id,category_name,vehicle_class,description) VALUES
 (1,'Motorcycle','TWO_WHEELER','Standard motorcycles'),
@@ -14,12 +25,12 @@ INSERT INTO VEHICLE_CATEGORY (category_id,category_name,vehicle_class,descriptio
 (4,'Sedan','FOUR_WHEELER','Four-door sedan cars'),
 (5,'SUV','FOUR_WHEELER','Sport utility vehicles');
 
-INSERT INTO VEHICLE (vehicle_id,category_id,registration_number,make,model,manufacturing_year,fuel_type,transmission_type,seating_capacity,daily_rate,current_odometer,operational_status) VALUES
-(1,1,'KA01AB1234','Honda','CB350',2023,'PETROL','MANUAL',2,1200.00,8400.0,'ACTIVE'),
-(2,2,'KA02CD5678','TVS','Ntorq',2024,'PETROL','CVT',2,700.00,3100.0,'ACTIVE'),
-(3,3,'KA03EF9012','Maruti Suzuki','Swift',2022,'PETROL','MANUAL',5,2200.00,18500.0,'ACTIVE'),
-(4,4,'KA04GH3456','Honda','City',2023,'PETROL','AUTOMATIC',5,3500.00,12700.0,'ACTIVE'),
-(5,5,'KA05JK7890','Hyundai','Creta',2021,'DIESEL','AUTOMATIC',5,4200.00,26300.0,'MAINTENANCE');
+INSERT INTO VEHICLE (vehicle_id,category_id,created_by_staff_id,registration_number,make,model,manufacturing_year,fuel_type,transmission_type,seating_capacity,daily_rate,current_odometer,operational_status) VALUES
+(1,1,5,'KA01AB1234','Honda','CB350',2023,'PETROL','MANUAL',2,1200.00,8400.0,'ACTIVE'),
+(2,2,5,'KA02CD5678','TVS','Ntorq',2024,'PETROL','CVT',2,700.00,3100.0,'ACTIVE'),
+(3,3,5,'KA03EF9012','Maruti Suzuki','Swift',2022,'PETROL','MANUAL',5,2200.00,18500.0,'ACTIVE'),
+(4,4,5,'KA04GH3456','Honda','City',2023,'PETROL','AUTOMATIC',5,3500.00,12700.0,'ACTIVE'),
+(5,5,5,'KA05JK7890','Hyundai','Creta',2021,'DIESEL','AUTOMATIC',5,4200.00,26300.0,'MAINTENANCE');
 
 -- Tiny placeholder bytes demonstrate BLOB storage; replace with actual image bytes in an application.
 INSERT INTO VEHICLE_IMAGE (image_id,vehicle_id,image_data,content_type,image_description,display_order) VALUES
