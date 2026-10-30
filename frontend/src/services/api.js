@@ -2,16 +2,6 @@ export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localho
 const TOKEN_KEY = 'roam_auth_token';
 const ACCOUNT_KEY = 'roam_account';
 
-export function getSavedSession() {
-  try {
-    const account = JSON.parse(localStorage.getItem(ACCOUNT_KEY) || 'null');
-    const token = localStorage.getItem(TOKEN_KEY);
-    return account && token ? { account, token } : null;
-  } catch {
-    return null;
-  }
-}
-
 export function saveSession(session) {
   localStorage.setItem(TOKEN_KEY, session.token);
   localStorage.setItem(ACCOUNT_KEY, JSON.stringify(session.account));

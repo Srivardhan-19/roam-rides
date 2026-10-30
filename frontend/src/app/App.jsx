@@ -4,7 +4,7 @@ import ManageRentals from '../components/ManageRentals.jsx';
 import ManagePayments from '../components/ManagePayments.jsx';
 import ManageVehicles from '../components/ManageVehicles.jsx';
 import AuthPage from '../pages/AuthPage.jsx';
-import { API_BASE_URL, apiRequest, clearSession, getSavedSession } from '../services/api.js';
+import { API_BASE_URL, apiRequest, clearSession } from '../services/api.js';
 
 const dateValue = (offsetDays = 1) => {
   const d = new Date(Date.now() + offsetDays * 86400000);
@@ -17,7 +17,10 @@ export default function App() {
   const [available, setAvailable] = useState(null);
   const [start, setStart] = useState(dateValue(1));
   const [end, setEnd] = useState(dateValue(2));
-  const [session, setSession] = useState(getSavedSession);
+  const [session, setSession] = useState(() => {
+    clearSession();
+    return null;
+  });
   const [bookingHistory, setBookingHistory] = useState(null);
   const [selectedVehicle, setSelectedVehicle] = useState(null);
   const [message, setMessage] = useState('');
