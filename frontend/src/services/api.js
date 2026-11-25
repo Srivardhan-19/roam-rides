@@ -12,6 +12,20 @@ export function clearSession() {
   localStorage.removeItem(ACCOUNT_KEY);
 }
 
+export function getSavedSession() {
+  const token = localStorage.getItem(TOKEN_KEY);
+  const rawAccount = localStorage.getItem(ACCOUNT_KEY);
+  if (!token || !rawAccount) return null;
+  try {
+    const account = JSON.parse(rawAccount);
+    if (!account?.user_id || !account?.role) throw new Error('Invalid saved session');
+    return { token, account };
+  } catch {
+    clearSession();
+    return null;
+  }
+}
+
 export class ApiError extends Error {
   constructor(body, status) {
     super(body.error || `Request failed (${status}).`);
@@ -29,6 +43,10 @@ export async function apiRequest(path, options = {}) {
 
   const response = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
   const body = await response.json().catch(() => ({}));
+  if (response.status === 401 && token) {
+    clearSession();
+    window.dispatchEvent(new Event('roam:session-expired'));
+  }
   if (!response.ok) throw new ApiError(body, response.status);
   return body;
 }
