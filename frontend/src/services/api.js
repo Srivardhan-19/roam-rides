@@ -12,6 +12,15 @@ export function clearSession() {
   localStorage.removeItem(ACCOUNT_KEY);
 }
 
+export class ApiError extends Error {
+  constructor(body, status) {
+    super(body.error || `Request failed (${status}).`);
+    this.name = 'ApiError';
+    this.status = status;
+    this.details = body;
+  }
+}
+
 export async function apiRequest(path, options = {}) {
   const token = localStorage.getItem(TOKEN_KEY);
   const headers = new Headers(options.headers || {});
@@ -20,7 +29,7 @@ export async function apiRequest(path, options = {}) {
 
   const response = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body.error || `Request failed (${response.status}).`);
+  if (!response.ok) throw new ApiError(body, response.status);
   return body;
 }
 

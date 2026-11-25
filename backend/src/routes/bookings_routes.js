@@ -66,14 +66,14 @@ router.patch('/:bookingId/status', authenticate, requireRole('STAFF'), async (re
       }
 
       const [conflicts] = await connection.execute(
-        `SELECT booking_id FROM BOOKING
-         WHERE vehicle_id = ? AND booking_id <> ? AND booking_status = 'CONFIRMED'
+        `SELECT booking_id, requested_start_at, requested_end_at FROM BOOKING
+         WHERE vehicle_id = ? AND booking_id <> ? AND booking_status IN ('PENDING', 'CONFIRMED')
            AND requested_start_at < ? AND requested_end_at > ?
-         LIMIT 1`,
+         ORDER BY requested_start_at LIMIT 1`,
         [booking.vehicle_id, bookingId, booking.requested_end_at, booking.requested_start_at]
       );
       const [maintenance] = await connection.execute(
-        `SELECT maintenance_id FROM MAINTENANCE_RECORD
+        `SELECT maintenance_id, start_at, end_at FROM MAINTENANCE_RECORD
          WHERE vehicle_id = ? AND maintenance_status IN ('SCHEDULED', 'IN_PROGRESS')
            AND start_at < ? AND (end_at IS NULL OR end_at > ?)
          LIMIT 1`,
@@ -81,7 +81,19 @@ router.patch('/:bookingId/status', authenticate, requireRole('STAFF'), async (re
       );
       if (conflicts.length || maintenance.length) {
         await connection.rollback();
-        return res.status(409).json({ error: 'Vehicle is no longer available for those dates.' });
+        if (conflicts.length) {
+          return res.status(409).json({
+            error: 'This vehicle is already reserved for part of your selected time.',
+            conflict_period: {
+              start: conflicts[0].requested_start_at,
+              end: conflicts[0].requested_end_at
+            }
+          });
+        }
+        return res.status(409).json({
+          error: 'This vehicle is scheduled for maintenance during part of your selected time.',
+          conflict_period: { start: maintenance[0].start_at, end: maintenance[0].end_at }
+        });
       }
     }
 
@@ -149,14 +161,14 @@ router.post('/', authenticate, requireRole('CUSTOMER'), async (req, res, next) =
     }
 
     const [conflicts] = await connection.execute(
-      `SELECT booking_id FROM BOOKING
-       WHERE vehicle_id = ? AND booking_status = 'CONFIRMED'
+      `SELECT booking_id, requested_start_at, requested_end_at FROM BOOKING
+       WHERE vehicle_id = ? AND booking_status IN ('PENDING', 'CONFIRMED')
          AND requested_start_at < ? AND requested_end_at > ?
-       LIMIT 1`,
+       ORDER BY requested_start_at LIMIT 1`,
       [vehicleId, end, start]
     );
     const [maintenance] = await connection.execute(
-      `SELECT maintenance_id FROM MAINTENANCE_RECORD
+      `SELECT maintenance_id, start_at, end_at FROM MAINTENANCE_RECORD
        WHERE vehicle_id = ? AND maintenance_status IN ('SCHEDULED','IN_PROGRESS')
          AND start_at < ? AND (end_at IS NULL OR end_at > ?)
        LIMIT 1`,
@@ -164,7 +176,19 @@ router.post('/', authenticate, requireRole('CUSTOMER'), async (req, res, next) =
     );
     if (conflicts.length || maintenance.length) {
       await connection.rollback();
-      return res.status(409).json({ error: 'Vehicle is not available for those dates.' });
+      if (conflicts.length) {
+        return res.status(409).json({
+          error: 'This vehicle is already reserved for part of your selected time.',
+          conflict_period: {
+            start: conflicts[0].requested_start_at,
+            end: conflicts[0].requested_end_at
+          }
+        });
+      }
+      return res.status(409).json({
+        error: 'This vehicle is scheduled for maintenance during part of your selected time.',
+        conflict_period: { start: maintenance[0].start_at, end: maintenance[0].end_at }
+      });
     }
 
     const [result] = await connection.execute(

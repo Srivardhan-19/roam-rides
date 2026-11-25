@@ -12,6 +12,8 @@ const dateValue = (offsetDays = 1) => {
   return d.toISOString().slice(0, 16);
 };
 
+const displayDateTime = (value) => new Date(String(value).replace(' ', 'T')).toLocaleString();
+
 export default function App() {
   const [vehicles, setVehicles] = useState([]);
   const [available, setAvailable] = useState(null);
@@ -20,6 +22,7 @@ export default function App() {
   const [session, setSession] = useState(null);
   const [bookingHistory, setBookingHistory] = useState(null);
   const [selectedVehicle, setSelectedVehicle] = useState(null);
+  const [bookingConflict, setBookingConflict] = useState(null);
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -49,8 +52,20 @@ export default function App() {
     } catch (err) { setError(err.message); }
   }
 
+  async function refreshModalAvailability() {
+    setMessage(''); setError('');
+    try {
+      const params = new URLSearchParams({ start: start.replace('T', ' '), end: end.replace('T', ' ') });
+      const results = await apiRequest(`/api/vehicles/available?${params}`);
+      setAvailable(results);
+      if (results.some(vehicle => vehicle.vehicle_id === selectedVehicle?.vehicle_id)) {
+        setBookingConflict(null);
+      }
+    } catch (err) { setError(err.message); }
+  }
+
   async function submitBooking(event) {
-    event.preventDefault(); setMessage(''); setError('');
+    event.preventDefault(); setMessage(''); setError(''); setBookingConflict(null);
     try {
       const body = await apiRequest('/api/bookings', {
         method: 'POST',
@@ -59,7 +74,15 @@ export default function App() {
       setMessage(`Request submitted. Booking #${body.booking_id} is ${body.booking_status}.`);
       setSelectedVehicle(null);
       setBookingHistory(null);
-    } catch (err) { setError(err.message); }
+    } catch (err) {
+      if (err.status === 409 && err.details?.conflict_period) {
+        setBookingConflict({ message: err.message, period: err.details.conflict_period });
+        try {
+          const params = new URLSearchParams({ start: start.replace('T', ' '), end: end.replace('T', ' ') });
+          setAvailable(await apiRequest(`/api/vehicles/available?${params}`));
+        } catch { /* Keep the conflict details visible if refreshing availability fails. */ }
+      } else setError(err.message);
+    }
   }
 
   async function loadBookingHistory() {
@@ -103,6 +126,7 @@ export default function App() {
       setMessage('Staff accounts cannot submit customer booking requests.');
       return;
     }
+    setBookingConflict(null);
     setSelectedVehicle(vehicle);
   }
 
@@ -141,6 +165,6 @@ export default function App() {
     {isStaff && <section id="staff-dashboard" className="staff-dashboard"><div className="section-head"><div><p className="eyebrow">{account.role === 'ADMIN' ? 'ADMIN AREA · AUTHENTICATED' : 'STAFF AREA · AUTHENTICATED'}</p><h2>Fleet operations</h2></div><span className="vehicle-count">SIGNED IN AS {account.username.toUpperCase()}</span></div><ManageVehicles isAdmin={account.role === 'ADMIN'} /><ManageBookings /><ManageRentals /><ManagePayments /></section>}
 
     <footer><a className="brand" href="#top"><span className="brand-mark">R</span> roam<span className="brand-dot">.</span></a><span>MADE FOR THE LONG WAY ROUND.</span><span>VEHICLE RENTALS · 2026</span></footer>
-    {selectedVehicle && <div className="modal-backdrop" onClick={()=>setSelectedVehicle(null)}><section className="booking-modal" onClick={e=>e.stopPropagation()}><button className="close-button" onClick={()=>setSelectedVehicle(null)} aria-label="Close">×</button><p className="eyebrow">BOOKING REQUEST</p><h2>{selectedVehicle.make} {selectedVehicle.model}</h2><p className="modal-sub">₹{Number(selectedVehicle.daily_rate).toLocaleString('en-IN')} per day · request will be saved as pending</p><p className="signed-in-note">Requesting as {account?.username}</p><form onSubmit={submitBooking}><label>Pick-up<input type="datetime-local" value={start} onChange={e=>setStart(e.target.value)} required/></label><label>Return<input type="datetime-local" value={end} onChange={e=>setEnd(e.target.value)} required/></label><button className="button button-dark" type="submit">Send request <span>↗</span></button></form></section></div>}
+    {selectedVehicle && <div className="modal-backdrop" onClick={()=>setSelectedVehicle(null)}><section className="booking-modal" onClick={e=>e.stopPropagation()}><button className="close-button" onClick={()=>setSelectedVehicle(null)} aria-label="Close">×</button><p className="eyebrow">BOOKING REQUEST</p><h2>{selectedVehicle.make} {selectedVehicle.model}</h2><p className="modal-sub">₹{Number(selectedVehicle.daily_rate).toLocaleString('en-IN')} per day · request will be saved as pending</p><p className="signed-in-note">Requesting as {account?.username}</p>{bookingConflict && <div className="notice error booking-conflict" role="alert"><strong>{bookingConflict.message}</strong><span>Unavailable from {displayDateTime(bookingConflict.period.start)} to {bookingConflict.period.end ? displayDateTime(bookingConflict.period.end) : 'until maintenance is completed'}.</span><span>Change your dates, then check availability or send the request again.</span></div>}<form onSubmit={submitBooking}><label>Pick-up<input type="datetime-local" value={start} onChange={e=>{setStart(e.target.value);setBookingConflict(null);}} required/></label><label>Return<input type="datetime-local" value={end} onChange={e=>{setEnd(e.target.value);setBookingConflict(null);}} required/></label><button className="button button-dark" type="submit">Send request <span>↗</span></button><button className="button button-light" type="button" onClick={refreshModalAvailability}>Check availability for these dates</button></form></section></div>}
   </main>;
 }

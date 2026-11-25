@@ -21,7 +21,8 @@ router.get('/available', async (req, res, next) => {
       WHERE v.operational_status = 'ACTIVE'
         AND NOT EXISTS (
           SELECT 1 FROM BOOKING b WHERE b.vehicle_id = v.vehicle_id
-            AND b.booking_status = 'CONFIRMED' AND b.requested_start_at < ? AND b.requested_end_at > ?
+            AND b.booking_status IN ('PENDING', 'CONFIRMED')
+            AND b.requested_start_at < ? AND b.requested_end_at > ?
         )
         AND NOT EXISTS (
           SELECT 1 FROM MAINTENANCE_RECORD m WHERE m.vehicle_id = v.vehicle_id
