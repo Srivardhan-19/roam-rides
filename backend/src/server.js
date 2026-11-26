@@ -7,6 +7,7 @@ import bookingRoutes from './routes/bookings_routes.js';
 import rentalLifecycleRoutes from './routes/rental_lifecycle_routes.js';
 import paymentRoutes from './routes/payments_routes.js';
 import authRoutes from './routes/auth_routes.js';
+import maintenanceRoutes from './routes/maintenance_routes.js';
 
 const app = express();
 app.use(cors());
@@ -25,6 +26,7 @@ app.use('/api/vehicles', vehicleRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/bookings', bookingRoutes);
 app.use('/api/rentals', rentalLifecycleRoutes);
+app.use('/api/maintenance', maintenanceRoutes);
 app.use('/api/payments', paymentRoutes);
 
 app.use((error, _req, res, _next) => {

@@ -25,6 +25,44 @@ router.get('/confirmed', async (_req, res, next) => {
   } catch (error) { next(error); }
 });
 
+// GET /api/rentals/history: completed and in-progress inspection/damage history.
+router.get('/history', async (_req, res, next) => {
+  try {
+    const [rows] = await pool.execute(
+      `SELECT b.booking_id, v.make, v.model, vi.inspection_id, vi.inspection_stage,
+              vi.inspected_at, vi.condition_notes, vi.damage_found,
+              dr.damage_id, dr.description AS damage_description, dr.estimated_cost,
+              dr.final_cost, dr.resolution_status
+       FROM VEHICLE_INSPECTION vi JOIN BOOKING b ON b.booking_id = vi.booking_id
+       JOIN VEHICLE v ON v.vehicle_id = b.vehicle_id
+       LEFT JOIN DAMAGE_REPORT dr ON dr.inspection_id = vi.inspection_id
+       ORDER BY vi.inspected_at DESC, vi.inspection_id DESC, dr.damage_id`
+    );
+    res.json(rows);
+  } catch (error) { next(error); }
+});
+
+router.patch('/damage/:damageId/status', async (req, res, next) => {
+  const damageId = Number(req.params.damageId);
+  const { status, estimated_cost, final_cost } = req.body;
+  const allowed = ['OPEN', 'RESOLVED'];
+  const estimate = estimated_cost == null || estimated_cost === '' ? null : Number(estimated_cost);
+  const final = final_cost == null || final_cost === '' ? null : Number(final_cost);
+  if (!Number.isInteger(damageId) || damageId < 1 || !allowed.includes(status) ||
+      (estimate !== null && (!Number.isFinite(estimate) || estimate < 0)) ||
+      (final !== null && (!Number.isFinite(final) || final < 0))) {
+    return res.status(400).json({ error: 'Provide a valid damage ID, resolution status, and non-negative optional costs.' });
+  }
+  try {
+    const [result] = await pool.execute(
+      'UPDATE DAMAGE_REPORT SET resolution_status = ?, estimated_cost = ?, final_cost = ? WHERE damage_id = ?',
+      [status, estimate, final, damageId]
+    );
+    if (!result.affectedRows) return res.status(404).json({ error: 'Damage report not found.' });
+    res.json({ damage_id: damageId, resolution_status: status });
+  } catch (error) { next(error); }
+});
+
 // POST /api/rentals/:bookingId/pickup records pickup plus pickup inspection atomically.
 router.post('/:bookingId/pickup', async (req, res, next) => {
   const bookingId = Number(req.params.bookingId);

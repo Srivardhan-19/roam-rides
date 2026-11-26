@@ -3,6 +3,8 @@ import ManageBookings from '../components/ManageBookings.jsx';
 import ManageRentals from '../components/ManageRentals.jsx';
 import ManagePayments from '../components/ManagePayments.jsx';
 import ManageVehicles from '../components/ManageVehicles.jsx';
+import ManageMaintenance from '../components/ManageMaintenance.jsx';
+import ManageInspectionHistory from '../components/ManageInspectionHistory.jsx';
 import AuthPage from '../pages/AuthPage.jsx';
 import { API_BASE_URL, apiRequest, clearSession, getSavedSession } from '../services/api.js';
 
@@ -167,7 +169,7 @@ export default function App() {
     </section>}
 
     {!account && <AuthPage onAuthenticated={onAuthenticated} />}
-    {isStaff && <section id="staff-dashboard" className="staff-dashboard"><div className="section-head"><div><p className="eyebrow">{account.role === 'ADMIN' ? 'ADMIN AREA · AUTHENTICATED' : 'STAFF AREA · AUTHENTICATED'}</p><h2>Fleet operations</h2></div><span className="vehicle-count">SIGNED IN AS {account.username.toUpperCase()}</span></div><ManageVehicles isAdmin={account.role === 'ADMIN'} /><ManageBookings /><ManageRentals /><ManagePayments /></section>}
+    {isStaff && <section id="staff-dashboard" className="staff-dashboard"><div className="section-head"><div><p className="eyebrow">{account.role === 'ADMIN' ? 'ADMIN AREA · AUTHENTICATED' : 'STAFF AREA · AUTHENTICATED'}</p><h2>Fleet operations</h2></div><span className="vehicle-count">SIGNED IN AS {account.username.toUpperCase()}</span></div><ManageVehicles isAdmin={account.role === 'ADMIN'} /><ManageBookings /><ManageRentals /><ManageInspectionHistory /><ManageMaintenance /><ManagePayments /></section>}
 
     <footer><a className="brand" href="#top"><span className="brand-mark">R</span> roam<span className="brand-dot">.</span></a><span>MADE FOR THE LONG WAY ROUND.</span><span>VEHICLE RENTALS · 2026</span></footer>
     {selectedVehicle && <div className="modal-backdrop" onClick={()=>setSelectedVehicle(null)}><section className="booking-modal" onClick={e=>e.stopPropagation()}><button className="close-button" onClick={()=>setSelectedVehicle(null)} aria-label="Close">×</button><p className="eyebrow">BOOKING REQUEST</p><h2>{selectedVehicle.make} {selectedVehicle.model}</h2><p className="modal-sub">₹{Number(selectedVehicle.daily_rate).toLocaleString('en-IN')} per day · request will be saved as pending</p><p className="signed-in-note">Requesting as {account?.username}</p>{bookingConflict && <div className="notice error booking-conflict" role="alert"><strong>{bookingConflict.message}</strong><span>Unavailable from {displayDateTime(bookingConflict.period.start)} to {bookingConflict.period.end ? displayDateTime(bookingConflict.period.end) : 'until maintenance is completed'}.</span><span>Change your dates, then check availability or send the request again.</span></div>}<form onSubmit={submitBooking}><label>Pick-up<input type="datetime-local" value={start} onChange={e=>{setStart(e.target.value);setBookingConflict(null);}} required/></label><label>Return<input type="datetime-local" value={end} onChange={e=>{setEnd(e.target.value);setBookingConflict(null);}} required/></label><button className="button button-dark" type="submit">Send request <span>↗</span></button><button className="button button-light" type="button" onClick={refreshModalAvailability}>Check availability for these dates</button></form></section></div>}
