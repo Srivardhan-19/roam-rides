@@ -47,9 +47,8 @@ export default function ManagePayments() {
   return (
     <section className="staff-section payment-section" id="payments">
       <div className="section-head">
-        <div><p className="eyebrow">FINANCIAL LEDGER · DEMO ONLY</p><h2>Payments &amp; deposits</h2></div>
+        <div><p className="eyebrow">FINANCIAL LEDGER</p><h2>Payments &amp; deposits</h2></div>
       </div>
-      <p className="staff-note">Records ledger entries only; this form does not charge or refund real money.</p>
       {notice && <p className="notice success">{notice}</p>}{error && <p className="notice error">{error}</p>}
       <form className="payment-form" onSubmit={recordTransaction}>
         <label>Booking ID<input type="number" min="1" value={bookingId} onChange={e=>setBookingId(e.target.value)} required /></label>

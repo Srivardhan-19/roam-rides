@@ -106,7 +106,6 @@ export default function ManageVehicles({ isAdmin = false }) {
 
   return <section className="staff-section vehicle-management" id="vehicle-management">
     <div className="section-head"><div><p className="eyebrow">STAFF AREA · AUTHENTICATED</p><h2>Manage the fleet</h2></div><button className="button button-light refresh-button" onClick={loadData} disabled={loading}>Refresh</button></div>
-    <p className="staff-note">Vehicle details and uploaded images are saved to MySQL. Images are stored in VEHICLE_IMAGE.</p>
     {notice && <p className="notice success vehicle-notice">{notice}</p>}{error && <p className="notice error vehicle-notice">{error}</p>}
     <form className="vehicle-admin-form" id="vehicle-management-form" onSubmit={submit}>
       <h3>{editingId ? `Edit vehicle #${editingId}` : 'Add a vehicle'}</h3>
